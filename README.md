@@ -1,6 +1,6 @@
 # End-to-End Steering Angle Prediction for Autonomous Driving
 
-An end-to-end computer vision model for autonomous driving: a convolutional neural network maps a single front-camera frame directly to a steering command, learned from human driving data (behavioral cloning). Two architectures are benchmarked on the same data: **PilotNet** trained from scratch and a **ResNet18 with ImageNet transfer learning**.
+An end-to-end computer vision model for autonomous driving: a convolutional neural network maps a single camera frame directly to a steering command, learned from human driving data (behavioral cloning). Two architectures are benchmarked on the same data: **PilotNet** trained from scratch and a **ResNet18 with ImageNet transfer learning**.
 
 **Highlights**
 - Best model: PilotNet with a tuned camera-sampling strategy, **test RMSE 0.255** (vs. 0.289 for the baseline CNN).
@@ -30,7 +30,7 @@ An end-to-end computer vision model for autonomous driving: a convolutional neur
 - **Training data:** 21,384 driving scenes, each recorded by three cameras (center, left, right), so 64,152 training frames.
 - **Validation / test:** 4,362 and 3,781 single frames.
 - **Metric:** MSE for training and model selection; RMSE on the held-out test set.
-- **Difficulty:** most frames are straight driving (angle ≈ 0), but sharp turns (|angle| ≥ 0.5) cause most of the error. Always predicting 0 already scores a validation MSE of 0.181, so a model has to get the turns right to be useful.
+- **Difficulty:** most frames are straight driving (angle ≈ 0), but sharp turns (|angle| ≥ 0.5) cause most of the error: they are 23% of the validation frames but 92% of the error of a model that always predicts 0. That trivial model already scores a validation MSE of 0.181, so a useful model has to get the turns right.
 
 **Data augmentation:** the side cameras act as extra training data. A frame from the left camera looks like the car has drifted left, so it is labeled with a corrected angle (center angle + correction), which teaches the model to recover toward the lane center. Random horizontal flips (with the angle negated) and color jitter add more variety.
 
@@ -85,14 +85,14 @@ TTA = average of the prediction and the negated prediction on the mirrored frame
 
 ## Key findings
 
-1. **Camera sampling beat architecture.** With equal-thirds sampling and a ±0.20 correction, PilotNet was *worse* than the two-layer baseline (0.409 vs 0.289). Drawing the center camera 80% of the time and halving the correction made it the best model (0.255). Too many side-camera frames with a large correction teach the model to over-steer.
+1. **Camera sampling beat architecture.** With equal-thirds sampling and a ±0.20 correction, PilotNet was *worse* than the two-layer baseline (0.409 vs 0.289). Drawing the center camera 80% of the time cut the test RMSE to 0.260, and halving the correction to ±0.10 brought it to 0.255, the best result. A likely reason: with two-thirds of the frames coming from side cameras with a large correction, the model learns steering that is too strong for the center view it sees at test time.
 2. **ResNet18's validation score did not carry over to test.** R4 reached a validation MSE of 0.0901, but it was trained with equal thirds and ±0.20, the setting that also hurt PilotNet. On the test set its predictions were biased to the right (mean +0.08 where ≈ 0 is expected), and it did worse than PilotNet.
-3. **Pretrained features did not replace a good training setup.** The frozen ImageNet backbone beat the small baseline on validation (0.090 vs 0.110), but a 252k-parameter network trained from scratch with the right camera sampling did better on test.
-4. **Inside the ResNet18 study, only fine-tuning clearly helped.** The head design (R1 vs R2), the distribution head (R3), the hyperparameter sweep and the ensemble all moved validation MSE by ≈ 0.001–0.003, about the size of the epoch-to-epoch noise. Fine-tuning `layer3` gave the one clear gain, but it overfits after about two epochs.
-5. **Flip TTA is a free, consistent gain** of ≈ 0.001–0.002 validation MSE.
+3. **Pretrained features did not replace a good training setup.** On validation, ResNet18 beat the small baseline (0.0945 with the frozen backbone and 0.0901 with `layer3` fine-tuned and TTA, vs ≈ 0.110), but a 252k-parameter network trained from scratch with the right camera sampling did better on test.
+4. **Inside the ResNet18 study, fine-tuning gave the largest gain, and it was still modest.** Fine-tuning `layer3` improved validation MSE from 0.0934 to 0.0901 (with TTA), but the model overfits after two epochs. The head design (R1 vs R2), the distribution head (R3), the hyperparameter sweep and the ensemble each changed validation MSE by at most 0.0025, which is smaller than the epoch-to-epoch swings of a single run (typically 0.002–0.005, once 0.013).
+5. **Flip TTA never hurt.** It lowered validation MSE in all nine runs, by 0.0001–0.0025 (0.0020 for R4), at the cost of a second forward pass.
 6. **Selecting on validation alone is risky.** Picking the best of about ten runs and their best epochs on the same validation set made the ResNet18 score optimistic.
 
-**Next steps:** retrain ResNet18 with 80/10/10 sampling, a ±0.10 correction and stronger brightness augmentation (the test images appear darker than the validation images), then compare it with PilotNet again and test a blend of the two.
+**Next steps:** retrain ResNet18 with 80/10/10 sampling, a ±0.10 correction and stronger brightness augmentation, then compare it with PilotNet again and test a blend of the two.
 
 ## Repository structure
 
@@ -112,7 +112,7 @@ The notebooks run on Kaggle with a GPU.
 
 1. Open a notebook on Kaggle (*File → Import Notebook*).
 2. Attach the datasets [imitation-learning-train](https://www.kaggle.com/datasets/saeedvarastehyazdi/imitation-learning-train) and [imitation-learning-test](https://www.kaggle.com/datasets/saeedvarastehyazdi/imitation-learning-test). The data is not included in this repository.
-3. Turn on a GPU accelerator and run the cells in order. A 25-epoch run takes about 5 minutes.
+3. Turn on a GPU accelerator and run the cells in order. A 25-epoch ResNet18 run takes about 5 minutes on Kaggle's GPU.
 
 For PilotNet, choose the experiment (`starter`, `P1`, `P2`, `P3`) in the settings cell. To blend the two models, run the ResNet18 notebook's export cell (`resnet18_val.csv`, `resnet18_test.txt`), then the ensemble section at the end of `01_pilotnet.ipynb`.
 
@@ -120,7 +120,7 @@ For PilotNet, choose the experiment (`starter`, `P1`, `P2`, `P3`) in the setting
 
 **Ali Ulas Cavusoglu** — MSc Data Science & AI Strategy, emlyon business school
 
-Built on a Kaggle dataset of 64k driving frames provided for the *Deep Learning* course.
+Built on a Kaggle dataset of 21,384 three-camera driving scenes (64k training frames) provided for the *Deep Learning* course.
 
 ## References
 
