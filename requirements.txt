@@ -1,0 +1,7 @@
+# Tested on Kaggle GPU notebooks (Python 3.11)
+torch>=2.3
+torchvision>=0.18
+numpy
+pandas
+matplotlib
+pillow

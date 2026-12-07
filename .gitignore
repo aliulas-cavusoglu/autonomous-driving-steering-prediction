@@ -1,0 +1,14 @@
+# Data and model artifacts (download the data from Kaggle, see README)
+data/
+*.npy
+*.pt
+*.pth
+experiments/
+team*.txt
+*_val.csv
+*_test.txt
+
+# Python / Jupyter
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
