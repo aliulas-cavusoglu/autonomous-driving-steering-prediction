@@ -9,9 +9,21 @@ An end-to-end computer vision model for autonomous driving: a convolutional neur
 
 **Tech stack:** Python, PyTorch, torchvision, NumPy, pandas, Matplotlib · GPU training on Kaggle with mixed precision (FP16)
 
-![Sample frame](assets/sample_frame.png)
+## Results at a glance
+
+| Model | Approach | Result |
+|---|---|---|
+| Baseline CNN | 2 convolutional layers | test RMSE 0.289 |
+| **PilotNet** | trained from scratch, tuned camera sampling (80/10/10, ±0.10) | **test RMSE 0.255** (best) |
+| ResNet18 | ImageNet transfer learning, fine-tuned `layer3` | validation RMSE 0.300; did worse than PilotNet on test |
+
+![Predicted vs. true steering angle](assets/predictions_vs_truth.png)
+
+*ResNet18 (R4) on the validation set.* **Left:** the human driver steers in short pulses (keyboard-style input), and the model outputs a smoothed version of the same command. **Right:** predictions track the direction of every turn but under-steer on sharp ones: for true angles with |angle| ≥ 0.5 the mean predicted magnitude is 0.40 against 0.84, and right turns are under-steered more than left turns. The PilotNet notebook does not keep its prediction outputs, so the figure shows ResNet18.
 
 ## Problem statement
+
+![Sample frame](assets/sample_frame.png)
 
 - **Input:** one 66×200 RGB frame from a simulated car.
 - **Output:** one steering angle in [-1, 1] (regression).
