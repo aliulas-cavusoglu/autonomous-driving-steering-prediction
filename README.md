@@ -118,7 +118,7 @@ For PilotNet, choose the experiment (`starter`, `P1`, `P2`, `P3`) in the setting
 
 ## Author
 
-**Ali Ulas Cavusoglu** — MSc Data Science, emlyon business school
+**Ali Ulas Cavusoglu** — MSc Data Science & AI Strategy, emlyon business school
 
 Built on a Kaggle dataset of 64k driving frames provided for the *Deep Learning* course.
 
